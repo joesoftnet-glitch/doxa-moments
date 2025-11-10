@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Moments Category Viewer</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font import for 'Inter' */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc; /* Light background */
+        }
+        /* Custom styles for the Modal (The Category Collage Viewer) */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.85); /* Dark background */
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal-container {
+            /* This is the white box inside the modal */
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 95%;
+            max-width: 1100px;
+            height: 95vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            color: #4B5563; /* Gray */
+            font-size: 30px;
+            font-weight: bold;
+            transition: 0.2s;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #EF4444; /* Red */
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-indigo-700 shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 inline-block mr-2 align-middle" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.189l-3.376 2.25c-.019.012-.04.02-.06.02-.321 0-.64-.176-.807-.47L8.434 9.07C8.257 8.742 7.74 8.74 7.56 9.07L4.695 14.12c-.17.3-.487.47-.807.47-.02 0-.04-.008-.06-.02L.452 11.19M16.5 10c0 2.485-2.015 4.5-4.5 4.5S7.5 12.485 7.5 10s2.015-4.5 4.5-4.5 4.5 2.015 4.5 4.5z" />
+                </svg>
+                The Brook Doxa Moments
+            </h1>
+            <p class="text-sm text-indigo-200 hidden sm:block">Click any card to view the full collection.</p>
+        </div>
+    </header>
+
+    <!-- Main Category Thumbnails (Dynamic Content) -->
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <h2 class="text-xl sm:text-3xl font-bold text-center mb-10 text-gray-700">Explore Moments by Category</h2>
+
+        <!-- This is where the Category Thumbnails are injected -->
+        <div id="gallery-root" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <p class="text-center text-gray-500 py-10" id="loadingMessage">Loading category cards...</p>
+        </div>
+    </main>
+
+    <!-- Category Viewer Modal (Collage) -->
+    <div id="categoryModal" class="modal">
+        <!-- Prevent clicks on the content from closing the modal -->
+        <div class="modal-container" onclick="event.stopPropagation()">
+            <button class="close-btn" onclick="closeModal(event)">&times;</button>
+            <div class="p-6 sm:p-10">
+                <h2 id="modalCategoryTitle" class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mb-2"></h2>
+                <p id="modalCategoryDescription" class="text-gray-600 mb-8 max-w-4xl"></p>
+                
+                <!-- Dynamic image grid injected here -->
+                <div id="modalCategoryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <!-- Images will be rendered here by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-100 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-500 text-sm">
+            &copy; 2025 Church Name. All Rights Reserved. | Moments of Faith.
+        </div>
+    </footer>
+
+    <!-- JavaScript for Data and Gallery Logic -->
+    <script>
+        // --- DATA STRUCTURE: Categories and Photos ---
+        const galleryData = [
+            {
+                name: "Worship & Praise",
+                description: "Moments of musical worship, heartfelt praise, and the dedication of our talented worship team.",
+                // Representative image for the main gallery view
+                thumbnailSrc: 'https://placehold.co/800x500/4F46E5/ffffff?text=Worship+Overview', 
+                images: [
+                    { src: 'https://placehold.co/600x400/4F46E5/ffffff?text=Worship+1', caption: 'The Worship Team leading us in praise.' },
+                    { src: 'https://placehold.co/600x450/3730A3/ffffff?text=Worship+2', caption: 'Congregation raising hands in worship.' },
+                    { src: 'https://placehold.co/700x500/818CF8/000000?text=Worship+3', caption: 'Close-up of the lead guitarist.' },
+                    { src: 'https://placehold.co/500x700/6366F1/ffffff?text=Worship+4', caption: 'A singer pouring out their heart.' }
+                ]
+            },
+            {
+                name: "Sermon & Teaching",
+                description: "Capturing the focus and reflection as we engage with the Word of God during the service message.",
+                thumbnailSrc: 'https://placehold.co/800x500/10B981/ffffff?text=Teaching+Focus',
+                images: [
+                    { src: 'https://placehold.co/900x600/10B981/ffffff?text=Sermon+1', caption: 'Pastor delivering the weekly sermon.' },
+                    { src: 'https://placehold.co/600x750/059669/ffffff?text=Sermon+2', caption: 'A moment of reflection on the text.' },
+                    { src: 'https://placehold.co/700x500/34D399/000000?text=Sermon+3', caption: 'Notes being taken during the message.' }
+                ]
+            },
+            {
+                name: "Fellowship & Community",
+                description: "The joy of connecting, sharing, and building relationships before and after the service.",
+                thumbnailSrc: 'https://placehold.co/800x500/EC4899/ffffff?text=Community+Gathering',
+                images: [
+                    { src: 'https://placehold.co/600x900/EC4899/ffffff?text=Fellowship+1', caption: 'Youth members sharing a light moment.' },
+                    { src: 'https://placehold.co/800x600/DB2777/ffffff?text=Fellowship+2', caption: 'Volunteers preparing coffee and snacks.' },
+                    { src: 'https://placehold.co/500x500/F472B6/000000?text=Fellowship+3', caption: 'Laughter and conversation in the foyer.' },
+                    { src: 'https://placehold.co/700x450/F9A8D4/000000?text=Fellowship+4', caption: 'Intergenerational connection.' }
+                ]
+            }
+        ];
+
+        // --- Gallery Rendering Function (Renders the Category Cards) ---
+        function renderGallery() {
+            const root = document.getElementById('gallery-root');
+            root.innerHTML = ''; // Clear loading message
+
+            let galleryHTML = '';
+
+            galleryData.forEach(category => {
+                // Create a single, clickable card for the category
+                galleryHTML += `
+                    <div class="group relative rounded-xl overflow-hidden shadow-xl transition duration-300 transform hover:scale-[1.03] cursor-pointer" 
+                         onclick="openCategoryModal('${category.name.replace(/'/g, "\\'")}')">
+                        <img src="${category.thumbnailSrc}" alt="${category.name} Overview" 
+                             class="w-full h-72 object-cover transition duration-500 group-hover:opacity-70">
+                        <!-- Overlay for text -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-6">
+                            <div>
+                                <h3 class="text-white text-2xl font-bold">${category.name}</h3>
+                                <p class="text-white/80 text-sm mt-1">${category.images.length} Photos</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            root.innerHTML = galleryHTML;
+        }
+
+        // --- Modal Control Functions ---
+        const categoryModal = document.getElementById("categoryModal");
+
+        /**
+         * Opens the modal and generates the grid for the selected category.
+         * @param {string} categoryName - The name of the category to display.
+         */
+        function openCategoryModal(categoryName) {
+            const category = galleryData.find(c => c.name === categoryName);
+            if (!category) return;
+
+            // 1. Set modal header information
+            document.getElementById('modalCategoryTitle').textContent = category.name;
+            document.getElementById('modalCategoryDescription').textContent = category.description;
+
+            // 2. Build the inner grid HTML
+            const gridContainer = document.getElementById('modalCategoryGrid');
+            let gridHTML = '';
+
+            category.images.forEach(image => {
+                // Inner image card for the collage
+                gridHTML += `
+                    <div class="rounded-lg overflow-hidden shadow-md bg-white border border-gray-100">
+                        <img src="${image.src}" alt="${image.caption}" 
+                             class="w-full h-40 object-cover cursor-zoom-in transition duration-300 hover:opacity-90">
+                        <p class="text-xs p-2 text-center text-gray-600">${image.caption}</p>
+                    </div>
+                `;
+            });
+
+            gridContainer.innerHTML = gridHTML;
+            
+            // 3. Display the modal and prevent background scrolling
+            categoryModal.style.display = "flex";
+            document.body.style.overflow = 'hidden';
+        }
+
+        /**
+         * Closes the modal.
+         */
+        function closeModal(event) {
+             // Check if the event target is the modal itself (the dark overlay) or the close button
+             if (event && event.target !== categoryModal && event.target.className !== 'close-btn' ) {
+                 return; // Don't close if clicking inside the white box
+             }
+            categoryModal.style.display = "none";
+            document.body.style.overflow = 'auto';
+        }
+
+        // Add a listener to close modal if the dark background is clicked
+        categoryModal.addEventListener('click', closeModal);
+
+        // Initial setup to render the category cards on load
+        window.onload = renderGallery;
+    </script>
+</body>
+</html>
